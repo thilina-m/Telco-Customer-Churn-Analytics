@@ -1,0 +1,67 @@
+---
+title: "telco_churn_data_clean"
+author: "PS-2022-046"
+date: "2026-11-07"
+output:
+  html_document: default
+  word_document: default
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(DBI)
+library(RMariaDB)
+library(dplyr)
+library(ggplot2)
+```
+
+```{r}
+###MySQL connection###
+con <- dbConnect(
+  RMariaDB::MariaDB(),
+  user="root",
+  password="",
+  dbname="telco_churn_db",
+  host="localhost"
+)
+```
+
+```{r}
+##Load raw table into R dataframe
+df<- dbReadTable(con,"telco_customer_churn")
+glimpse(df)
+```
+```{r}
+## Data Cleaning
+df_clean<- df %>%
+  mutate(TotalCharges=as.numeric(TotalCharges))%>%
+  filter(!is.na(TotalCharges))%>%
+  mutate(SeniorCitizen=ifelse(SeniorCitizen==1,"Yes","NO"))
+```
+
+```{r}
+summary(df_clean$TotalCharges)
+```
+```{r}
+ggplot(df_clean,aes(x=Churn,fill=Churn))+
+  geom_bar(width=0.5)+
+  theme_minimal()+
+  labs(title = "Customer Churn Distribution", x = "Churn Status", y = "Count")
+
+```
+```{r}
+##SAVE CLEANED DATASET TO DATABASE
+dbWriteTable(con,"Telco_Churn_Cleaned",df_clean,overwrite=TRUE)
+
+```
+```{r}
+dbDisconnect(con) #Disconnect
+```
+```{r}
+write.csv(df_clean, "Telco_Churn_Cleaned.csv", row.names = FALSE)
+```
+
